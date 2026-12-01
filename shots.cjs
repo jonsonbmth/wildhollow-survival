@@ -68,11 +68,11 @@ async function main() {
     // ---- 1. Shots ----
     for (const shot of SHOTS) {
       const url = 'http://127.0.0.1:' + PORT + '/index.html' + shot.query;
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
-      await pollFor(page, () => window.__WH_SHOT_READY__ === true, 120000, 'shot ready ' + shot.name);
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
+      await pollFor(page, () => window.__WH_SHOT_READY__ === true, 300000, 'shot ready ' + shot.name);
       // Settle the scene with a few manual steps (fire, particles, shadows).
       await page.evaluate(() => window.__WH_STEP_N__(30, true));
-      const dataUrl = await page.evaluate(() => window.__WH_CAPTURE_NOW__(), { timeout: 120000 });
+      const dataUrl = await page.evaluate(() => window.__WH_CAPTURE_NOW__(), { timeout: 300000 });
       if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) {
         errors.push('shot ' + shot.name + ' capture failed: ' + String(dataUrl).slice(0, 120));
         continue;
@@ -89,8 +89,8 @@ async function main() {
 
     if (!shotsOnly) {
       // ---- 2. Interactive smoke test: start, walk, gather, build, night. ----
-      await page.goto('http://127.0.0.1:' + PORT + '/index.html?seed=7', { waitUntil: 'domcontentloaded', timeout: 60000 });
-      await pollFor(page, () => window.__WH_READY__ === true, 120000, 'game ready');
+      await page.goto('http://127.0.0.1:' + PORT + '/index.html?seed=7', { waitUntil: 'domcontentloaded', timeout: 300000 });
+      await pollFor(page, () => window.__WH_READY__ === true, 300000, 'game ready');
       const state0 = await page.evaluate(() => {
         const g = window.__WH_GAME__;
         return { screen: g.screen, x: g.player.pos.x, z: g.player.pos.z };

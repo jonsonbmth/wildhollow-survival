@@ -47,11 +47,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1a12; fon
 
 #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(200,0,0,.55) 100%); transition: opacity .15s; }
 
+#floaters { position: fixed; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+.floater { position: absolute; font-weight: bold; font-size: 20px; color: #ffe08a; text-shadow: 0 2px 4px rgba(0,0,0,.85); transform: translate(-50%, -50%); white-space: nowrap; }
+
 /* ---------- Title & end screens ---------- */
 #title-screen, #end-screen { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: linear-gradient(rgba(6,20,10,.25), rgba(6,20,10,.55)); color: #fff; text-align: center; }
 .title-inner, .end-inner { background: rgba(8, 24, 14, .72); border: 3px solid rgba(255, 224, 138, .85); border-radius: 18px; padding: 30px 44px; max-width: 560px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .title-inner h1, .end-inner h1 { margin: 0 0 6px; font-size: 58px; letter-spacing: 6px; color: #ffe08a; text-shadow: 0 3px 0 #7a4d00, 0 6px 18px rgba(0,0,0,.6); }
 .tagline { font-size: 18px; margin: 4px 0 16px; font-style: italic; }
+.title-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 2px 0 14px; }
+.title-chips span { background: rgba(242,193,78,.16); border: 1.5px solid rgba(242,193,78,.7); color: #ffe08a; border-radius: 20px; padding: 5px 12px; font-size: 14px; font-weight: bold; }
 .title-rules { text-align: left; font-size: 17px; line-height: 1.75; margin: 0 auto 14px; display: inline-block; }
 .title-controls { font-size: 14px; opacity: .9; margin: 6px 0 16px; }
 #start-btn, #restart-btn { cursor: pointer; font-size: 22px; font-weight: bold; font-family: inherit; color: #2b1a00; background: linear-gradient(#ffe08a, #ffb52e); border: 3px solid #fff3c4; border-radius: 12px; padding: 12px 30px; box-shadow: 0 4px 0 #7a4d00; }

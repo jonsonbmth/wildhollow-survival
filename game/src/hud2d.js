@@ -64,7 +64,7 @@
     var title, text;
     if (st.signalLit) { title = 'Rescue is coming!'; text = 'Hold out until dawn — the rescue boat is on its way.'; }
     else if (st.day > CFG.NIGHTS_TO_SURVIVE) { title = 'Light the signal fire!'; text = hasSignal ? 'Press F at the signal fire to light it.' : 'Build the signal fire (key 4), then light it.'; }
-    else if (night) { title = 'Night ' + st.day + ' — survive!'; text = hasFire ? 'Stay near the fire — wolves fear its light.' : 'Wolves hunt in the dark. Fight or run!'; }
+    else if (night) { title = 'Night ' + st.day + ' of ' + CFG.NIGHTS_TO_SURVIVE + ' — Survive until dawn'; text = hasFire ? 'Stay near the fire — wolves fear its light.' : 'Wolves hunt in the dark. Fight or run!'; }
     else {
       title = 'Day ' + st.day + ' — gather & build';
       if (!hasFire) text = 'Gather wood & stone — build a campfire (key 1) before dark.';
@@ -87,7 +87,7 @@
     bar(26, 94, 238, 18, st.stamina / 100, '#7fd97f', 'STAMINA', Math.ceil(st.stamina) + '');
     // --- top-center: day + clock + dial ---
     var day = st.day, night = st.timeInCycle >= CFG.DAY_LENGTH;
-    var label = (night ? 'NIGHT ' : 'DAY ') + day + '  ·  ' + fmtClock(st.timeInCycle);
+    var label = (night ? 'NIGHT ' : 'DAY ') + day + ' of ' + CFG.NIGHTS_TO_SURVIVE + '  ·  ' + fmtClock(st.timeInCycle);
     ctx.font = 'bold 17px system-ui, sans-serif';
     var tw = ctx.measureText(label).width;
     panel(W / 2 - tw / 2 - 46, 14, tw + 92, 40, 'rgba(8,24,14,0.72)', 'rgba(242,193,78,0.35)');
@@ -169,6 +169,21 @@
       ctx.fillText(promptText, W / 2, H - 113);
       ctx.textAlign = 'left';
     }
+    // --- floating pickup text (projected from world space) ---
+    if (G.floaters && G.floaters.length) {
+      ctx.font = 'bold 20px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      G.floaters.forEach(function (f) {
+        var vv = new window.THREE.Vector3(f.x, f.y + f.t * 1.6, f.z).project(G.camera);
+        if (vv.z > 1) return;
+        var sx = (vv.x * 0.5 + 0.5) * W, sy = (-vv.y * 0.5 + 0.5) * H;
+        ctx.globalAlpha = Math.max(0, 1 - Math.max(0, f.t - 0.9) / 0.6);
+        ctx.fillStyle = f.color || '#ffe08a';
+        ctx.fillText(f.text, sx, sy);
+        ctx.globalAlpha = 1;
+      });
+      ctx.textAlign = 'left';
+    }
     // --- paused badge ---
     if (st.paused) {
       ctx.font = 'bold 34px system-ui, sans-serif';
@@ -184,7 +199,7 @@
     grad.addColorStop(1, 'rgba(6,20,10,0.55)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
-    var pw = 560, ph = 420, px = (W - pw) / 2, py = (H - ph) / 2;
+    var pw = 560, ph = 440, px = (W - pw) / 2, py = (H - ph) / 2;
     panel(px, py, pw, ph, 'rgba(8,24,14,0.82)', '#f2c14e');
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f2c14e';
@@ -202,13 +217,36 @@
       'Light the signal fire and live to see the third dawn.',
     ];
     lines.forEach(function (ln, i) { ctx.fillText(ln, W / 2, py + 178 + i * 28); });
+    // Feature chips: the whole game in three beats.
+    var chips = ['🌲  GATHER BY DAY', '🐺  WOLVES AT DUSK', '🔥  LIGHT THE SIGNAL'];
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    var chipWs = chips.map(function (c) { return ctx.measureText(c).width + 26; });
+    var chipsW = chipWs.reduce(function (a, b) { return a + b; }, 0) + 20;
+    var cx0 = W / 2 - chipsW / 2;
+    chips.forEach(function (c, i) {
+      var cw = chipWs[i];
+      rr(cx0, py + 288, cw, 30, 15);
+      ctx.fillStyle = 'rgba(242,193,78,0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(242,193,78,0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#ffe08a';
+      ctx.fillText(c, cx0 + cw / 2, py + 304);
+      cx0 += cw + 10;
+    });
+    // Start prompt as a bright gold pill — impossible to miss.
+    var pillW = 330, pillH = 46, pillX = W / 2 - pillW / 2, pillY = py + 330;
+    rr(pillX, pillY, pillW, pillH, 12);
     ctx.fillStyle = '#f2c14e';
+    ctx.fill();
+    ctx.fillStyle = '#2b1a00';
     ctx.font = 'bold 22px system-ui, sans-serif';
-    ctx.fillText('Press SPACE to start', W / 2, py + 322);
+    ctx.fillText('▶  PRESS SPACE TO START', W / 2, pillY + 30);
     ctx.fillStyle = '#a9c4a4';
     ctx.font = '13px system-ui, sans-serif';
-    ctx.fillText('WASD move · mouse drag to look · E gather / fight · 1–4 build · F eat · C cook', W / 2, py + 366);
-    ctx.fillText('A free survival game — no sign-up, no downloads.', W / 2, py + 390);
+    ctx.fillText('WASD move · mouse drag to look · E gather / fight · 1–4 build · F eat · C cook', W / 2, py + 392);
+    ctx.fillText('A free survival game — no sign-up, no downloads.', W / 2, py + 414);
     ctx.textAlign = 'left';
   }
 

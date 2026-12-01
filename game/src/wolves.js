@@ -10,7 +10,7 @@
     var g = new THREE.Group();
     var fur = new THREE.MeshStandardMaterial({ color: 0x6e7680, roughness: 0.95 });
     var dark = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: 0.95 });
-    var eyeMat = new THREE.MeshStandardMaterial({ color: 0xffd23b, emissive: 0xffb300, emissiveIntensity: 2.5 });
+    var eyeMat = new THREE.MeshStandardMaterial({ color: 0xffd23b, emissive: 0xffb300, emissiveIntensity: 4 });
     var body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.85, 6, 10), fur);
     body.rotation.z = Math.PI / 2;
     body.position.y = 0.72;
@@ -21,7 +21,7 @@
     var earL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 4), dark);
     earL.position.set(0.6, 1.2, 0.14);
     var earR = earL.clone(); earR.position.z = -0.14;
-    var eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), eyeMat);
+    var eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), eyeMat);
     eyeL.position.set(0.9, 1.0, 0.14);
     var eyeR = eyeL.clone(); eyeR.position.z = -0.14;
     var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.55, 6), dark);

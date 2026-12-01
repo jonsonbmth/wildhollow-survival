@@ -43,7 +43,7 @@
       screen: 'title', state: LOGIC.freshState(), world: null, player: null,
       wolves: [], camYaw: 0.6, camPitch: 0.42, camDist: 9.5,
       keys: {}, ghost: null, ghostKind: null, time: 0, birdTimer: 4, cricketTimer: 2,
-      shot: null, autopilot: false,
+      shot: null, autopilot: false, floaters: [],
     };
     window.__WH_GAME__ = G;
 
@@ -53,6 +53,41 @@
       G.wolves = [];
     }
     buildWorld();
+
+    // ---------- Floating pickup text ("+1 Wood") ----------
+    var floatLayer = document.createElement('div');
+    floatLayer.id = 'floaters';
+    document.body.appendChild(floatLayer);
+    function projectToScreen(x, y, z) {
+      var v = new THREE.Vector3(x, y, z).project(camera);
+      if (v.z > 1) return null;
+      return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
+    }
+    function addFloater(x, y, z, text, color) {
+      var f = { x: x, y: y, z: z, text: text, color: color || '#ffe08a', t: 0 };
+      var div = document.createElement('div');
+      div.className = 'floater';
+      div.textContent = text;
+      div.style.color = f.color;
+      floatLayer.appendChild(div);
+      f.div = div;
+      G.floaters.push(f);
+      if (G.floaters.length > 6) {
+        var old = G.floaters.shift();
+        if (old.div.parentNode) old.div.parentNode.removeChild(old.div);
+      }
+    }
+    function updateFloaters() {
+      G.floaters.forEach(function (f) {
+        var p = projectToScreen(f.x, f.y + f.t * 1.6, f.z);
+        if (!p) { f.div.style.display = 'none'; return; }
+        f.div.style.display = 'block';
+        f.div.style.left = p.x + 'px';
+        f.div.style.top = p.y + 'px';
+        f.div.style.opacity = String(Math.max(0, 1 - Math.max(0, f.t - 0.9) / 0.6));
+      });
+    }
+    G.addFloater = addFloater;
 
     // ---------- HUD ----------
     var invEls = {};
@@ -104,12 +139,13 @@
       });
       el('objective-title').textContent = objectiveTitle();
       el('objective-text').textContent = objectiveText();
+      updateFloaters();
     }
     function objectiveTitle() {
       var s = G.state;
       if (s.signalLit) return 'Rescue is coming!';
       if (s.day > CFG.NIGHTS_TO_SURVIVE) return 'Light the signal fire!';
-      if (LOGIC.isNight(s)) return 'Night ' + s.day + ' — survive!';
+      if (LOGIC.isNight(s)) return 'Night ' + s.day + ' of ' + CFG.NIGHTS_TO_SURVIVE + ' — survive!';
       return 'Day ' + s.day + ' — gather & build';
     }
     function objectiveText() {
@@ -171,29 +207,36 @@
         var t = target.ref;
         t.hits -= 1;
         AUDIO.sfx.chop();
+        G.world.spawnBurst(t.x, t.y + 2, t.z, 0x7fae62, 12);
         if (t.hits <= 0) {
           G.world.fellTree(t);
           LOGIC.addItem(s, 'wood', 3);
           s.treesChopped += 1;
           flashInventory('wood');
           AUDIO.sfx.chopTree();
+          addFloater(t.x, t.y + 3.4, t.z, '+3 Wood', '#9fe870');
+          G.world.spawnBurst(t.x, t.y + 2.5, t.z, 0xb07a3f, 16);
           toast('🌲 Pine felled! +3 wood');
         } else {
           LOGIC.addItem(s, 'wood', CFG.WOOD_PER_HIT);
           flashInventory('wood');
+          addFloater(t.x, t.y + 3.2, t.z, '+1 Wood', '#9fe870');
         }
       } else if (target.kind === 'rock') {
         var r = target.ref;
         r.hits -= 1;
         AUDIO.sfx.rock();
+        G.world.spawnBurst(r.x, r.y + 1, r.z, 0x9aa3ad, 10);
         if (r.hits <= 0) {
           G.world.shrinkRock(r);
           LOGIC.addItem(s, 'stone', 4);
           flashInventory('stone');
+          addFloater(r.x, r.y + 1.8, r.z, '+4 Stone', '#cfd8dc');
           toast('🪨 Boulder mined! +4 stone');
         } else {
           LOGIC.addItem(s, 'stone', CFG.STONE_PER_HIT);
           flashInventory('stone');
+          addFloater(r.x, r.y + 1.6, r.z, '+2 Stone', '#cfd8dc');
         }
       } else if (target.kind === 'bush') {
         var b = target.ref;
@@ -205,10 +248,13 @@
         LOGIC.addItem(s, 'fiber', gotF);
         flashInventory('berry'); flashInventory('fiber');
         AUDIO.sfx.berry();
+        addFloater(b.x, b.y + 1.6, b.z, '+' + gotB + ' Berry  +' + gotF + ' Fiber', '#ff8fb3');
+        G.world.spawnBurst(b.x, b.y + 1, b.z, 0xc94f6d, 10);
         toast('🫐 Picked +' + gotB + ' berries, +' + gotF + ' fiber');
       } else if (target.kind === 'wolf') {
         var w = target.ref;
         AUDIO.sfx.wolfHit();
+        G.world.spawnBurst(w.pos.x, w.pos.y + 1, w.pos.z, 0xff5d5d, 10);
         w.hurt(CFG.AXE_DAMAGE, G);
       }
       updateHUD();
@@ -275,6 +321,7 @@
     function onWolfKilled(wolf) {
       LOGIC.wolfKilled(G.state);
       AUDIO.sfx.wolfDie();
+      addFloater(wolf.pos.x, wolf.pos.y + 1.8, wolf.pos.z, '+2 Meat', '#ffb27a');
       toast('🐺 Wolf beaten! +2 meat');
       updateHUD();
     }
@@ -394,6 +441,12 @@
       }
       if (G.screen !== 'playing') return;
       var s = G.state;
+      // Age the floating pickup text.
+      G.floaters.forEach(function (f) { f.t += dt; });
+      G.floaters = G.floaters.filter(function (f) {
+        if (f.t > 1.5) { if (f.div.parentNode) f.div.parentNode.removeChild(f.div); return false; }
+        return true;
+      });
       // Clock.
       var ev = LOGIC.advanceTime(s, dt);
       if (ev === 'dusk') {

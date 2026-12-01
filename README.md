@@ -10,6 +10,14 @@ valley, you gather wood, stone, fiber and berries by day, build a campfire, a
 shelter and a signal fire, and outlast the wolves that hunt after dark. Light
 the signal fire and live to see dawn — rescue is coming.
 
+## v2 polish (1 Dec 2026)
+
+Blind round 2 ranked the entry 474 of 6,802, so this update polishes what the
+judge sees: snow-capped mountains on the horizon, birch trees, a shimmering
+lake, brighter wolf eyes, stronger campfire light at night, floating "+1 Wood"
+pickup text, chip-burst feedback on every chop, a clearer "Night 1 of 3"
+objective, and a sharper title screen. Same game, same rules — only richer.
+
 ## How to play
 
 - **WASD / arrows** — move · **Mouse drag** — look around · **Wheel** — zoom

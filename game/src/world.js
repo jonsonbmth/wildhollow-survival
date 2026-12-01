@@ -104,7 +104,29 @@
     // reading as a dark storm band across the top of the frame.
     scene.fog = new THREE.Fog(0xcfeef7, 35, 110);
     makeTerrain(scene, seed);
-    makeLake(scene, seed);
+    var lakeMesh = makeLake(scene, seed);
+    W._lakeMat = lakeMesh.material;
+
+    // --- Snow-capped mountains ringing the valley (depth on the horizon). ---
+    (function makeMountains() {
+      var rockMat = new THREE.MeshStandardMaterial({ color: 0x6f7d8c, roughness: 1, flatShading: true });
+      var snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9, flatShading: true });
+      for (var mi = 0; mi < 11; mi++) {
+        var ang = (mi / 11) * Math.PI * 2 + rng() * 0.3;
+        var mr = 70 + rng() * 12;
+        var mx = Math.cos(ang) * mr, mz = Math.sin(ang) * mr;
+        var baseY = terrainHeight(mx, mz, seed) - 2;
+        var mh = 22 + rng() * 14, mw = 15 + rng() * 9;
+        var peak = new THREE.Mesh(new THREE.ConeGeometry(mw, mh, 6), rockMat);
+        peak.position.set(mx, baseY + mh / 2, mz);
+        peak.rotation.y = rng() * Math.PI;
+        scene.add(peak);
+        var cap = new THREE.Mesh(new THREE.ConeGeometry(mw * 0.45, mh * 0.36, 6), snowMat);
+        cap.position.set(mx, baseY + mh - mh * 0.18, mz);
+        cap.rotation.y = peak.rotation.y;
+        scene.add(cap);
+      }
+    })();
 
     // --- Pine forest: instanced trunks + foliage cones. ---
     var treeSpots = scatterPositions(rng, 150, 14, 62, true);
@@ -136,6 +158,33 @@
     });
     scene.add(trunks); scene.add(fols); scene.add(fols2);
     W._treeMeshes = { trunks: trunks, fols: fols, fols2: fols2 };
+
+    // --- Birch trees: pale trunks, light yellow-green crowns (variety). ---
+    var birchSpots = scatterPositions(rng, 26, 12, 60, true);
+    var bTrunkGeo = new THREE.CylinderGeometry(0.16, 0.22, 2.0, 6);
+    var bTrunkMat = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 1 });
+    var bFolGeo = new THREE.ConeGeometry(1.5, 3.6, 8);
+    var bFolMat = new THREE.MeshStandardMaterial({ color: 0x8fbf3f, roughness: 0.9 });
+    var bFolGeo2 = new THREE.ConeGeometry(1.05, 2.6, 8);
+    var bFolMat2 = new THREE.MeshStandardMaterial({ color: 0xa5cf4a, roughness: 0.9 });
+    var bTrunks = new THREE.InstancedMesh(bTrunkGeo, bTrunkMat, birchSpots.length);
+    var bFols = new THREE.InstancedMesh(bFolGeo, bFolMat, birchSpots.length);
+    var bFols2 = new THREE.InstancedMesh(bFolGeo2, bFolMat2, birchSpots.length);
+    bTrunks.castShadow = true; bFols.castShadow = true; bFols2.castShadow = true;
+    birchSpots.forEach(function (spot, i) {
+      var y = terrainHeight(spot.x, spot.z, seed);
+      var sc = 0.75 + rng() * 0.8;
+      var rot = rng() * Math.PI * 2;
+      eul.set(0, rot, 0); q.setFromEuler(eul);
+      p.set(spot.x, y + 1.0 * sc, spot.z); s.set(sc, sc, sc);
+      m.compose(p, q, s); bTrunks.setMatrixAt(i, m);
+      p.set(spot.x, y + (2.0 + 1.7) * sc, spot.z);
+      m.compose(p, q, s); bFols.setMatrixAt(i, m);
+      p.set(spot.x, y + (2.0 + 3.2) * sc, spot.z);
+      m.compose(p, q, s); bFols2.setMatrixAt(i, m);
+      W.colliders.push({ x: spot.x, z: spot.z, r: 0.5 * sc });
+    });
+    scene.add(bTrunks); scene.add(bFols); scene.add(bFols2);
 
     // Stump pool for felled trees.
     var stumpGeo = new THREE.CylinderGeometry(0.34, 0.4, 0.5, 8);
@@ -192,9 +241,9 @@
 
     // --- Grass tufts + wildflowers (bright, cheerful meadow). ---
     var grassGeo = new THREE.ConeGeometry(0.16, 0.7, 5);
-    var grassMat = new THREE.MeshStandardMaterial({ color: 0x66bb4a, roughness: 1 });
-    var grass = new THREE.InstancedMesh(grassGeo, grassMat, 700);
-    for (var g = 0; g < 700; g++) {
+    var grassMat = new THREE.MeshStandardMaterial({ color: 0x7cc95a, roughness: 1 });
+    var grass = new THREE.InstancedMesh(grassGeo, grassMat, 550);
+    for (var g = 0; g < 550; g++) {
       var gx = (rng() * 2 - 1) * HALF * 0.95, gz = (rng() * 2 - 1) * HALF * 0.95;
       var gy = terrainHeight(gx, gz, seed);
       eul.set((rng() - 0.5) * 0.4, rng() * Math.PI * 2, (rng() - 0.5) * 0.4); q.setFromEuler(eul);
@@ -244,10 +293,10 @@
     });
     var sky = new THREE.Mesh(new THREE.SphereGeometry(320, 24, 16), skyMat);
     scene.add(sky);
-    var sun = new THREE.Mesh(new THREE.CircleGeometry(9, 24),
+    var sun = new THREE.Mesh(new THREE.CircleGeometry(12, 24),
       new THREE.MeshBasicMaterial({ color: 0xffe9a3, fog: false }));
     scene.add(sun);
-    var moon = new THREE.Mesh(new THREE.CircleGeometry(6, 24),
+    var moon = new THREE.Mesh(new THREE.CircleGeometry(7, 24),
       new THREE.MeshBasicMaterial({ color: 0xe8eefc, fog: false }));
     scene.add(moon);
     var starGeo = new THREE.BufferGeometry();
@@ -264,7 +313,7 @@
     scene.add(stars);
     var clouds = [];
     var cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: true });
-    for (var c = 0; c < 10; c++) {
+    for (var c = 0; c < 14; c++) {
       var grp = new THREE.Group();
       var puffs = 3 + Math.floor(rng() * 3);
       for (var pu = 0; pu < puffs; pu++) {
@@ -273,7 +322,7 @@
         puff.scale.y = 0.45;
         grp.add(puff);
       }
-      grp.position.set((rng() * 2 - 1) * 110, 42 + rng() * 18, (rng() * 2 - 1) * 110);
+      grp.position.set((rng() * 2 - 1) * 130, 30 + rng() * 14, (rng() * 2 - 1) * 130);
       scene.add(grp);
       clouds.push({ grp: grp, speed: 0.6 + rng() * 0.9 });
     }
@@ -309,6 +358,25 @@
     for (var pi = 0; pi < 90; pi++) W.particles.fire.seeds.push({ a: rng() * 6.28, r: rng(), s: 0.5 + rng() });
     for (var si = 0; si < 60; si++) W.particles.smoke.seeds.push({ a: rng() * 6.28, r: rng(), s: 0.4 + rng() * 0.8 });
     for (var fi = 0; fi < 70; fi++) W.particles.flies.seeds.push({ x: (rng() * 2 - 1) * 40, z: (rng() * 2 - 1) * 40, y: 1 + rng() * 3, p: rng() * 6.28, s: 0.5 + rng() });
+
+    // --- Gather/hit bursts: short-lived colored chips (chop, mine, pick). ---
+    var burstGeo = new THREE.BufferGeometry();
+    var BN = 240;
+    burstGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BN * 3), 3));
+    burstGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(BN * 3), 3));
+    var burstPts = new THREE.Points(burstGeo, new THREE.PointsMaterial({ size: 0.28, map: dotTex, transparent: true, opacity: 0.95, depthWrite: false, vertexColors: true }));
+    burstPts.frustumCulled = false;
+    scene.add(burstPts);
+    W._bursts = { pts: burstPts, items: [], n: BN };
+    (function () { var a = burstGeo.attributes.position.array; for (var bi = 0; bi < BN; bi++) a[bi * 3 + 1] = -999; })();
+    W.spawnBurst = function (x, y, z, hex, count) {
+      var col = new THREE.Color(hex);
+      for (var k = 0; k < count; k++) {
+        var a2 = Math.random() * Math.PI * 2, up = 1.5 + Math.random() * 2.5, out = 0.8 + Math.random() * 1.8;
+        W._bursts.items.push({ x: x, y: y, z: z, vx: Math.cos(a2) * out, vy: up, vz: Math.sin(a2) * out, life: 1.1, r: col.r, g: col.g, b: col.b });
+      }
+      if (W._bursts.items.length > W._bursts.n) W._bursts.items.splice(0, W._bursts.items.length - W._bursts.n);
+    };
 
     W.scene = scene;
     W.lights = { sun: sunLight, hemi: hemi, amb: amb };
@@ -352,7 +420,7 @@
     grp.position.set(x, y, z);
     var stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 1, flatShading: true });
     var woodMat = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 1 });
-    var clothMat = new THREE.MeshStandardMaterial({ color: 0xc96f2e, roughness: 0.9, side: THREE.DoubleSide });
+    var clothMat = new THREE.MeshStandardMaterial({ color: 0xd97b2e, roughness: 0.9, side: THREE.DoubleSide });
     var light = null;
     if (kind === 'campfire' || kind === 'signal') {
       var big = kind === 'signal';
@@ -391,11 +459,22 @@
         post.castShadow = true;
         grp.add(post);
       });
-      var roof = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), clothMat);
-      roof.position.set(0, 1.9, 0);
-      roof.rotation.x = -Math.PI / 2 + 0.55;
+      var roof = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 2.9), clothMat);
+      roof.position.set(0, 1.55, 0.15);
+      roof.rotation.x = -Math.PI / 2 + 0.62;
       roof.castShadow = true; roof.receiveShadow = true;
       grp.add(roof);
+      // Ridge pole + back wall so the lean-to reads as a tent, not a plank.
+      var ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.8, 6), woodMat);
+      ridge.rotation.z = Math.PI / 2;
+      ridge.position.set(0, 2.15, -0.85);
+      ridge.castShadow = true;
+      grp.add(ridge);
+      var back = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.6), clothMat);
+      back.position.set(0, 1.05, -1.15);
+      back.rotation.x = 0.25;
+      back.castShadow = true;
+      grp.add(back);
       var bed = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.25, 2.2), new THREE.MeshStandardMaterial({ color: 0x7a9a4a, roughness: 1 }));
       bed.position.set(0, 0.15, 0.1);
       grp.add(bed);
@@ -424,9 +503,10 @@
       L.sun.intensity = 0.7 + sunEl * 2.1;
       L.hemi.intensity = 0.55 + sunEl * 0.5;
       L.amb.intensity = 0.1 + sunEl * 0.06;
-      S.uniforms.topColor.value.setHSL(0.58, 0.62, 0.42 + sunEl * 0.22);
-      S.uniforms.horizonColor.value.setHSL(0.09, 0.55, 0.72 + sunEl * 0.12);
-      if (world.scene.fog) world.scene.fog.color.setHSL(0.09, 0.55, 0.72 + sunEl * 0.12);
+      S.uniforms.topColor.value.setHSL(0.58, 0.66, 0.36 + sunEl * 0.18);
+      S.uniforms.horizonColor.value.setHSL(0.08, 0.5, 0.68 + sunEl * 0.1);
+      if (world.scene.fog) world.scene.fog.color.setHSL(0.08, 0.5, 0.68 + sunEl * 0.1);
+      if (world._lakeMat) world._lakeMat.color.setHex(0x3f9fd8);
       S.stars.material.opacity = 0;
       S.cloudMat.color.setHex(0xffffff); S.cloudMat.opacity = 0.92;
       S.sun.visible = true; S.moon.visible = false;
@@ -440,11 +520,17 @@
       S.uniforms.topColor.value.setHex(0x0b1e3a);
       S.uniforms.horizonColor.value.setHex(0x274069);
       if (world.scene.fog) world.scene.fog.color.setHex(0x274069);
+      if (world._lakeMat) world._lakeMat.color.setHex(0x1c3049);
       S.stars.material.opacity = 0.25 + moonEl * 0.65;
       S.cloudMat.color.setHex(0x33415e); S.cloudMat.opacity = 0.6;
       S.sun.visible = false; S.moon.visible = true;
       S.moon.position.set(Math.cos(nightT * Math.PI) * -220, 40 + moonEl * 120, -130);
     }
+    // Firelight reads far stronger after dark: bigger pools of warm light.
+    world.fires.forEach(function (f) {
+      if (f.light) f.light.distance = (f.big ? 34 : 20) * (isDay ? 1 : 1.35);
+      if (f.flame) f.flame.material.emissiveIntensity = isDay ? 2.2 : 3.4;
+    });
     return isDay;
   }
 
@@ -490,12 +576,35 @@
     }
     lp.needsUpdate = true;
     P.flies.pts.visible = night;
-    // Flame flicker.
+    // Flame flicker (firelight is stronger at night).
     world.fires.forEach(function (f) {
       var fl = 1 + Math.sin(time * 11 + f.x) * 0.12 + Math.sin(time * 23 + f.z) * 0.07;
       f.flame.scale.set(fl, fl * (1 + Math.sin(time * 7) * 0.08), fl);
-      if (f.light) f.light.intensity = (f.big ? 90 : 45) * (0.9 + Math.sin(time * 9 + f.x * 2) * 0.12);
+      if (f.light) f.light.intensity = (f.big ? 90 : 45) * (0.9 + Math.sin(time * 9 + f.x * 2) * 0.12) * (night ? 1.6 : 1);
     });
+    // Lake shimmer: a slow glint rolling across the water.
+    if (world._lakeMat) world._lakeMat.opacity = 0.86 + Math.sin(time * 0.6) * 0.03;
+    // Gather bursts: chips fly out and fall.
+    (function () {
+      var bp = world._bursts.pts.geometry.attributes.position;
+      var bc = world._bursts.pts.geometry.attributes.color;
+      var items = world._bursts.items;
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        it.life -= dt; it.vy -= 9 * dt;
+        it.x += it.vx * dt; it.y += it.vy * dt; it.z += it.vz * dt;
+        if (it.y < 0.1) it.y = 0.1;
+      }
+      world._bursts.items = items.filter(function (it) { return it.life > 0; });
+      var arr = world._bursts.items;
+      for (var j = 0; j < world._bursts.n; j++) {
+        if (j < arr.length) {
+          bp.array[j * 3] = arr[j].x; bp.array[j * 3 + 1] = arr[j].y; bp.array[j * 3 + 2] = arr[j].z;
+          bc.array[j * 3] = arr[j].r; bc.array[j * 3 + 1] = arr[j].g; bc.array[j * 3 + 2] = arr[j].b;
+        } else { bp.array[j * 3 + 1] = -999; }
+      }
+      bp.needsUpdate = true; bc.needsUpdate = true;
+    })();
     // Clouds drift.
     world.sky.clouds.forEach(function (c) {
       c.grp.position.x += c.speed * dt;

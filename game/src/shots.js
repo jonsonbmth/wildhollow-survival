@@ -29,12 +29,14 @@
       return window.WH.WORLD.buildStructure(W, kind, x, z);
     }
     if (name === 'title') {
-      // Bright midday valley, campfire crackling beside the survivor, lake behind.
+      // High establishing shot over the canopy: survivor + fire on the left
+      // third, lake and snow-capped mountains filling the right — no near
+      // pine eating the frame.
       stock(6, 4, 2, 3, 0, 0);
-      buildAt('campfire', 2.5, 10.5);
-      placePlayer(0, 8, 0.6);
+      buildAt('campfire', -16, 14);
+      placePlayer(-13, 12, 0.6);
       G.player.yaw = 0.5;
-      G.fixedCamera = { pos: [10, 5.5, 21], look: [0, 2, 8] };
+      G.fixedCamera = { pos: [0, 26, 34], look: [0, 0, -4] };
       G.screen = 'title';
       document.getElementById('title-screen').classList.remove('hidden');
       document.getElementById('hud').classList.add('hidden');
@@ -51,10 +53,12 @@
       }
       var tx = tree ? tree.x : 3, tz = tree ? tree.z : 5;
       placePlayer(tx - 2.2, tz + 2.2, 0);
-      G.camYaw = Math.atan2(G.player.pos.x - tx, G.player.pos.z - tz);
+      G.camYaw = Math.atan2(G.player.pos.x - tx, G.player.pos.z - tz) + 0.45;
       G.player.yaw = Math.atan2(tx - G.player.pos.x, tz - G.player.pos.z);
       G.player.startSwing();
       setTimeout(function () { G.player.startSwing(); }, 500);
+      // A real chop lands mid-shot so the "+1 Wood" floater and chip burst read.
+      setTimeout(function () { G.doInteract(); }, 1400);
     } else if (name === 'night') {
       // Night: campfire blazing, three wolves circling, torch in hand, moon up.
       G.startGame();
@@ -72,8 +76,8 @@
       // Pull the pack close to the fire so the threat reads in one frame.
       pack.forEach(function (w, i) {
         var a = (i / pack.length) * Math.PI * 2 + 0.7;
-        w.pos.x = fire.x + Math.cos(a) * 6.5;
-        w.pos.z = fire.z + Math.sin(a) * 6.5;
+        w.pos.x = fire.x + Math.cos(a) * 5.5;
+        w.pos.z = fire.z + Math.sin(a) * 5.5;
       });
       G.wolves = pack;
       s.wolvesBeaten = 1;
@@ -82,13 +86,15 @@
       G.startGame();
       s.timeInCycle = CFG.DAY_LENGTH - 22; // late afternoon sun
       s.day = 2;
-      stock(24, 15, 10, 5, 2, 2);
-      buildAt('campfire', 0, 10);
-      buildAt('shelter', -4.5, 12);
-      var sig = buildAt('signal', 4.5, 12);
-      placePlayer(0.5, 14.5, 3.1);
+      stock(28, 18, 12, 5, 2, 2);
+      buildAt('campfire', 0, 13);
+      buildAt('shelter', -5, 14);
+      var sig = buildAt('signal', 5, 14);
+      LOGIC.build(s, 'torch');
+      G.player.setTorch(true);
+      placePlayer(0.5, 18, 3.1);
       G.player.yaw = Math.PI;
-      G.camYaw = 3.1; G.camPitch = 0.46; G.camDist = 11.5;
+      G.camYaw = 3.1; G.camPitch = 0.36; G.camDist = 15;
       s.wolvesBeaten = 2;
       G.toast('Shelter and signal fire ready — light it tonight!');
     }
