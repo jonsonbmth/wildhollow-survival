@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WILDHOLLOW — Survive Three Nights</title>
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<canvas id="game" aria-label="WILDHOLLOW: a 3D survival game. Gather wood and stone, build a campfire, survive three nights and light the signal fire."></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="vitals">
+    <div class="bar-row"><span class="bar-icon">❤</span><div class="bar"><div id="hp-fill" class="fill hp"></div></div><span id="hp-num" class="bar-num">100</span></div>
+    <div class="bar-row"><span class="bar-icon">🍗</span><div class="bar"><div id="hunger-fill" class="fill hunger"></div></div><span id="hunger-num" class="bar-num">100</span></div>
+    <div class="bar-row"><span class="bar-icon">⚡</span><div class="bar"><div id="stamina-fill" class="fill stamina"></div></div><span id="stamina-num" class="bar-num">100</span></div>
+  </div>
+  <div id="clock">
+    <div id="day-label">Day 1</div>
+    <div id="time-dial"><div id="sun-dot">☀</div><div id="moon-dot">☾</div></div>
+    <div id="time-label">08:00</div>
+  </div>
+  <div id="objective">
+    <div id="objective-title">Survive 3 nights</div>
+    <div id="objective-text">Gather wood &amp; stone — build a campfire before dark.</div>
+    <div id="wolves-line">🐺 Wolves beaten: 0</div>
+  </div>
+  <div id="prompt"></div>
+  <div id="toasts"></div>
+  <div id="inventory"></div>
+  <div id="build-bar">
+    <span><b>1</b> Campfire</span><span><b>2</b> Torch</span><span><b>3</b> Shelter</span><span><b>4</b> Signal Fire</span>
+    <span class="sep">|</span><span><b>F</b> Eat berry</span><span><b>C</b> Cook meat</span><span><b>G</b> Eat cooked</span>
+  </div>
+  <div id="controls-hint">WASD move · Mouse drag to look · Click / E gather &amp; fight · Shift sprint · P pause · M sound</div>
+  <button id="mute-btn" title="Sound on/off (M)">🔊</button>
+</div>
+<div id="vignette"></div>
+
+<!-- Title screen -->
+<div id="title-screen">
+  <div class="title-inner">
+    <h1>WILDHOLLOW</h1>
+    <p class="tagline">Shipwrecked in a green valley. Three nights. One signal fire.</p>
+    <div class="title-rules">
+      <p>🌲 <b>Gather</b> wood, stone, fiber and berries by day</p>
+      <p>🔥 <b>Build</b> a campfire, a shelter and a signal fire</p>
+      <p>🐺 <b>Survive</b> the wolves that hunt after dark</p>
+      <p>🚀 <b>Escape</b> — light the signal fire and live to see dawn</p>
+    </div>
+    <p class="title-controls">WASD move · Mouse drag to look · Click / E gather &amp; fight · 1–4 build · F eat · C cook</p>
+    <button id="start-btn">▶&nbsp; Start surviving</button>
+    <p id="best-line"></p>
+  </div>
+</div>
+
+<!-- End screens -->
+<div id="end-screen" class="hidden">
+  <div class="end-inner">
+    <h1 id="end-title">You survived!</h1>
+    <p id="end-text"></p>
+    <div id="end-stats"></div>
+    <button id="restart-btn">↻&nbsp; Play again (R)</button>
+  </div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script src="./src/config.js"></script>
+<script src="./src/random.js"></script>
+<script src="./src/logic.js"></script>
+<script src="./src/audio.js"></script>
+<script src="./src/world.js"></script>
+<script src="./src/player.js"></script>
+<script src="./src/wolves.js"></script>
+<script src="./src/game.js"></script>
+<script src="./src/hud2d.js"></script>
+<script src="./src/shots.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>
